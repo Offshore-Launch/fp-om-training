@@ -74,6 +74,13 @@ body{margin:0;background:#0B0B0B}
 .rule{display:flex;align-items:center;gap:8px;font-size:13.5px}
 .rule i{width:8px;height:8px;display:block}
 .err{margin:0;font-size:13.5px;color:#B3261E}
+/* show or hide the password (eye button inside the box) */
+.pwbox{position:relative;display:flex;min-width:0;width:100%}
+.pwbox input{flex:1 1 auto;min-width:0;width:100%;padding-right:52px}
+.pwbox input::-ms-reveal{display:none}
+.eye{position:absolute;top:1px;right:1px;bottom:1px;width:46px;border:0;background:transparent;color:var(--faint);cursor:pointer;display:grid;place-items:center;padding:0}
+.eye:hover{color:var(--paper)}
+.eye svg{width:20px;height:20px;display:block}
 </style>
 <script>/* read an invite or reset link before the login code clears it */
 window.FP_LINK = (function(){ var h = location.hash || "", g = function(k){ var m = h.match(new RegExp("[#&]"+k+"=([^&]*)")); return m ? decodeURIComponent(m[1].replace(/\+/g," ")) : ""; };
@@ -106,7 +113,7 @@ window.FP_LINK = (function(){ var h = location.hash || "", g = function(k){ var 
           <p style="margin:6px 0 0;font-size:14.5px;color:rgba(11,11,11,.65)">Use your work email and the password you set.</p>
         </div>
         <label class="field"><span class="lbl">Email</span><input id="em" type="email" placeholder="you@company.com" autocomplete="username" value="{{em}}" onInput="{{setEm}}"></label>
-        <label class="field"><span class="lbl">Password</span><input id="pw" type="password" autocomplete="current-password" value="{{pw}}" onInput="{{setPw}}"></label>
+        <div class="field"><label class="lbl" for="pw">Password</label><span class="pwbox"><input id="pw" type="{{e0.type}}" autocomplete="current-password" value="{{pw}}" onInput="{{setPw}}"><button type="button" class="eye" aria-controls="pw" aria-label="{{e0.label}}" title="{{e0.label}}" onMouseDown="{{e0.keep}}" onClick="{{e0.toggle}}"><sc-if value="{{e0.on}}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"></path><circle cx="12" cy="12" r="3"></circle><path d="M3 3l18 18"></path></svg></sc-if><sc-if value="{{e0.off}}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"></path><circle cx="12" cy="12" r="3"></circle></svg></sc-if></button></span></div>
         <sc-if value="{{err}}"><p class="err" role="alert">{{err}}</p></sc-if>
         <button type="submit" id="go" class="btn" style="margin-top:4px" disabled="{{busy}}">{{goText}}</button>
         <p style="margin:0;font-size:13.5px;color:rgba(11,11,11,.6)">Forgot your password? Ask your admin to reset it.</p>
@@ -122,8 +129,8 @@ window.FP_LINK = (function(){ var h = location.hash || "", g = function(k){ var 
       <h1 class="h1">Set your password</h1>
       <p class="mut" style="margin:10px 0 0;font-size:15.5px">For <b style="color:var(--paper)">{{spEmail}}</b>. You'll use it to sign in.</p>
       <form class="paper" style="margin-top:22px;padding:26px 24px;display:flex;flex-direction:column;gap:16px" onSubmit="{{save}}" novalidate>
-        <label class="field"><span class="lbl">New password</span><input id="np" type="password" autocomplete="new-password" value="{{p1}}" onInput="{{setP1}}"></label>
-        <label class="field"><span class="lbl">Type it again</span><input id="np2" type="password" autocomplete="new-password" value="{{p2}}" onInput="{{setP2}}"></label>
+        <div class="field"><label class="lbl" for="np">New password</label><span class="pwbox"><input id="np" type="{{e1.type}}" autocomplete="new-password" value="{{p1}}" onInput="{{setP1}}"><button type="button" class="eye" aria-controls="np" aria-label="{{e1.label}}" title="{{e1.label}}" onMouseDown="{{e1.keep}}" onClick="{{e1.toggle}}"><sc-if value="{{e1.on}}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"></path><circle cx="12" cy="12" r="3"></circle><path d="M3 3l18 18"></path></svg></sc-if><sc-if value="{{e1.off}}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"></path><circle cx="12" cy="12" r="3"></circle></svg></sc-if></button></span></div>
+        <div class="field"><label class="lbl" for="np2">Type it again</label><span class="pwbox"><input id="np2" type="{{e2.type}}" autocomplete="new-password" value="{{p2}}" onInput="{{setP2}}"><button type="button" class="eye" aria-controls="np2" aria-label="{{e2.label}}" title="{{e2.label}}" onMouseDown="{{e2.keep}}" onClick="{{e2.toggle}}"><sc-if value="{{e2.on}}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"></path><circle cx="12" cy="12" r="3"></circle><path d="M3 3l18 18"></path></svg></sc-if><sc-if value="{{e2.off}}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"></path><circle cx="12" cy="12" r="3"></circle></svg></sc-if></button></span></div>
         <div style="display:flex;flex-direction:column;gap:6px">
           <span class="rule" style="color:{{r1c}}"><i style="background:{{r1c}}"></i>At least 8 characters</span>
           <span class="rule" style="color:{{r2c}}"><i style="background:{{r2c}}"></i>Passwords match</span>
@@ -148,11 +155,16 @@ window.FP_LINK = (function(){ var h = location.hash || "", g = function(k){ var 
 const NEXT_OK = /^(hcp\/)?(home|library|practice|sandbox|progress|certificate|final|team|certs|fsm|f|m\d+)\.html(\?day=(d[1-5]|x))?(#[a-z0-9-]*)?$/;
 function nextUrl(){ const q = new URLSearchParams(location.search).get('next') || ''; return NEXT_OK.test(q) ? q : 'fsm.html'; }
 class Component extends DCLogic {
-  constructor(p){ super(p); const D = p.data || {}; this.state = { mode: D.mode, spEmail: D.email || '', em: '', pw: '', err: D.err || '', busy: false, p1: '', p2: '', spErr: '', tried: false }; }
+  constructor(p){ super(p); const D = p.data || {}; this.state = { mode: D.mode, spEmail: D.email || '', em: '', pw: '', err: D.err || '', busy: false, p1: '', p2: '', spErr: '', tried: false, show: { e0: false, e1: false, e2: false } }; }
   renderVals(){
     const s = this.state, ok = '#1E7A3C', no = 'rgba(11,11,11,.45)';
     const a = s.p1.trim().length >= 8, b = a && s.p1 === s.p2;
+    /* eye buttons: each password box can be shown or hidden on its own; they hide again on submit */
+    const eye = (k) => { const on = !!s.show[k]; return { on, off: !on, type: on ? 'text' : 'password', label: on ? 'Hide password' : 'Show password',
+      toggle: () => this.setState({ show: Object.assign({}, this.state.show, { [k]: !this.state.show[k] }) }),
+      keep: (e) => e.preventDefault() }; };   /* keep: a mouse click on the eye leaves the cursor in the box */
     return {
+      e0: eye('e0'), e1: eye('e1'), e2: eye('e2'),
       isSignin: s.mode === 'signin', isSetpw: s.mode === 'setpw', demo: !window.FPTrack.live,
       em: s.em, pw: s.pw, err: s.err, busy: s.busy, goText: s.busy ? 'Signing in...' : 'Sign in',
       setEm: (e) => this.setState({ em: e.target.value }), setPw: (e) => this.setState({ pw: e.target.value }),
@@ -160,7 +172,7 @@ class Component extends DCLogic {
         e.preventDefault();
         const em = s.em.trim() || (document.getElementById('em') || {}).value || '', pw = s.pw || (document.getElementById('pw') || {}).value || '';
         if(!em.trim() || !pw){ this.setState({ err: 'Enter your email and password.' }); return; }
-        this.setState({ busy: true, err: '' });
+        this.setState({ busy: true, err: '', show: { e0: false, e1: false, e2: false } });
         try { await window.FPTrack.signIn(em.trim(), pw); location.replace(nextUrl()); }
         catch(x){ this.setState({ busy: false, err: /invalid/i.test(String(x && x.message)) ? "That email and password don't match. Try again or ask your admin." : "Couldn't sign in. Check your internet and try again." }); }
       },
@@ -171,7 +183,7 @@ class Component extends DCLogic {
       save: async (e) => {
         e.preventDefault();
         if(!b){ this.setState({ tried: true }); return; }
-        this.setState({ busy: true, spErr: '' });
+        this.setState({ busy: true, spErr: '', show: { e0: false, e1: false, e2: false } });
         try { await window.FPTrack.setPassword(s.p1); location.replace('fsm.html'); }
         catch(x){ const m = String(x && x.message); this.setState({ busy: false, spErr: /different|same/i.test(m) ? 'Pick a different password than before.' : /weak|short|least/i.test(m) ? 'That password is too weak. Try a longer one.' : "Couldn't save it. Check your internet and try again." }); }
       }
