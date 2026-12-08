@@ -26,6 +26,8 @@ function hookFrame(){
   d.addEventListener("click", function(e){ var el = e.target.closest("button,a,[data-go],[data-nav],[role=tab],label,tr,li,input");
     if(!el) return; var t = (el.innerText || el.value || el.getAttribute("aria-label") || "").trim().replace(/\s+/g, " ").slice(0, 80);
     X.log.push(t); var lab = el.getAttribute("aria-label"); if(lab) X.log.push(lab); }, true);
+  /* Dec 8: work done inside the practice copy counts as activity for the time-on-task timer in js/track.js */
+  ["click", "keydown", "input", "pointermove", "scroll"].forEach(function(ev){ d.addEventListener(ev, function(){ try{ document.dispatchEvent(new Event("pointermove")); }catch(e){} }, {capture: true, passive: true}); });
 }
 function makeX(){ return { log: [], seenR: [], base: null,
   get S(){ var h = H(); return h ? h.state : { customers: [], jobs: [] }; }, get H(){ return H(); },
@@ -189,4 +191,6 @@ document.addEventListener("click", function(e){ var b = e.target.closest(".g-vbt
 document.addEventListener("keydown", function(e){ if(e.key === "Escape") closeVP(); });
 show((location.hash || "").slice(1) || IDS[0]);
 window.HXLesson = { state: function(){ return { id: CUR, U: U, X: X }; } };
+/* Dec 8: js/track.js counts time on task only for the lesson that window.FPGuide.state() names (the FieldPulse pages set it), so name the open HCP lesson */
+window.FPGuide = window.FPGuide || {}; window.FPGuide.state = function(){ return CUR ? { id: CUR } : null; };
 })();
