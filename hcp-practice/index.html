@@ -1689,8 +1689,20 @@ h2.s-center { font-size: 37.5px; font-weight: 400; }
 .cp-row-h { display: flex; align-items: center; gap: 8px; height: 53px; padding: 0 16px; color: #6b7487; font-weight: 600; }
 .cp-row-h span { flex: 1; }
 .cp-row-b { padding: 0 16px 12px; }
-.cp-seg { display: flex; gap: 6px; margin: 8px 0; }
-.cp-seg button { min-width: 96px; height: 32px; border: 0; border-radius: 16px; background: #eef0f5; font: inherit; cursor: pointer; }
+/* Dec 8: the icons on customer pages had no size, so the global svg rule made them 200 to 350 px wide */
+.cp-row-h > i, .cp-card h3 > i { display: inline-flex; width: 20px; height: 20px; flex: none; }
+.cp-ai > i { display: inline-flex; width: 24px; height: 24px; margin-bottom: 8px; color: #623cc9; }
+/* Dec 8: let the right column shrink to the space it has, so the "+" buttons stay on screen inside the lesson frame */
+.cp-grid { grid-template-columns: 383px minmax(0, 1fr); }
+.cp-left, .cp-right, .cp-card { min-width: 0; }
+.cp-t { table-layout: fixed; min-width: 0; }
+.cp-t th, .cp-t td { overflow-wrap: break-word; }
+.cp-t th:nth-child(-n+2), .cp-t td:nth-child(-n+2) { width: 96px; white-space: nowrap; }
+.cp-t td > * { white-space: normal; text-align: left; overflow-wrap: break-word; }
+.cp-right { container-type: inline-size; }
+@container (max-width: 360px) { .cp-t th:nth-child(-n+2), .cp-t td:nth-child(-n+2) { width: auto; white-space: normal; } .cp-t th, .cp-t td, .cp-t td > * { overflow-wrap: anywhere; } }
+.cp-seg { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0; }
+.cp-seg button { min-width: 0; padding: 0 14px; height: 32px; border: 0; border-radius: 16px; background: #eef0f5; font: inherit; cursor: pointer; }
 .cp-seg button.on { background: #fff; box-shadow: 0 0 0 1px #c8cdd8; }
 .cp-empty { padding: 24px; text-align: center; }
 .cp-map { height: 160px; display: grid; place-items: center; margin-bottom: 8px; border-radius: 6px; background: #eef0f5; color: #6b7487; }
@@ -1746,6 +1758,8 @@ h2.s-center { font-size: 37.5px; font-weight: 400; }
 .cust-big .cust-grid .span4 { grid-column: 1 / -1; }
 .cust-adds { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
 .sec-fold { display: flex; align-items: center; gap: 6px; width: 100%; border: 0; background: none; font: inherit; text-align: left; cursor: pointer; }
+.sec-fold i { display: inline-flex; width: 16px; height: 16px; flex: none; }
+.sec-fold i svg { width: 16px; height: 16px; }
 .pill.off, .pill[disabled] { opacity: .45; cursor: default; }
 @media (max-width: 900px) { .cust-big .cust-grid { grid-template-columns: 1fr 1fr; } }
 
