@@ -43,7 +43,11 @@ function supa(){
     async certIssue(){ return chk(await sb.rpc("issue_my_certificate")); },
     async certVerify(id){ var d = chk(await sb.rpc("verify_certificate", {p_id:id})); return Array.isArray(d) ? (d[0] || null) : d; },
     async certsAll(){ return all(function(){ return sb.from("certificates").select("cert_id,user_id,full_name,issued_at,status,revoked_at,revoke_reason").order("issued_at"); }); },
-    async certSet(id, status, reason){ return chk(await sb.rpc("admin_set_certificate", {p_id:id, p_status:status, p_reason:reason||null})); }
+    async certSet(id, status, reason){ return chk(await sb.rpc("admin_set_certificate", {p_id:id, p_status:status, p_reason:reason||null})); },
+    /* Dec 10: a certificate is issued only after an admin approves it. The database keeps the approvals; only an admin can make or remove one. */
+    async certApproval(uid){ return chk(await sb.from("certificate_approvals").select("approved_at").eq("user_id", uid).maybeSingle()); },
+    async certApprovalsAll(){ return all(function(){ return sb.from("certificate_approvals").select("user_id,approved_by,approved_at").order("user_id"); }); },
+    async certApprove(uid, on){ return chk(await sb.rpc("admin_approve_certificate", {p_user:uid, p_approve:on!==false})); }
   };
 }
 function demo(){
@@ -89,6 +93,7 @@ function demo(){
       var NL = (window.FP_REQUIRED||[]).length, PT = window.ACAD_PTASKS||{}, NT = ["d1","d2","d3","d4"].reduce(function(a,k){ return a + (PT[k]||[]).length; }, 0), OWN = Math.ceil(NT*0.85);
       if(n < NL) throw new Error("Not ready: "+n+" of "+NL+" lessons done");
       var pr = (d.practice||{})[me]; if(!pr || pr.result!=="Ready" || pr.done<NT || pr.own<OWN || pr.serious>0) throw new Error("Not ready: practice result is not Ready yet");
+      if(!(d.approvals||{})[me]) throw new Error("Waiting for your trainer to approve the certificate");
       d.certs = d.certs||[]; d.certNo = (d.certNo||0)+1;
       var yr = new Intl.DateTimeFormat("en-US", {timeZone:"Etc/GMT+4", year:"numeric"}).format(new Date()), rnd = ""; for(var ri = 0; ri < 8; ri++) rnd += "XY23456789ABCDEF"[Math.floor(Math.random()*16)];
       var c = {cert_id:"BCB-"+(window.ACAD_CERTCODE||"FP")+"-"+yr+"-"+String(d.certNo).padStart(4,"0")+"-"+rnd, user_id:me, full_name:d.users[me].full_name||d.users[me].email, training:(window.ACAD_TRAINING||"FieldPulse office operations, 5-day program"), issued_at:new Date().toISOString(), status:"active", revoked_at:null, revoke_reason:null};
@@ -98,7 +103,13 @@ function demo(){
     async certSet(id, status, reason){ await wait(); var d = db(), me = ls("fpdemo:me"); if(!me || d.users[me].role!=="admin") throw new Error("Admins only");
       if(status==="revoked" && !String(reason||"").trim()) throw new Error("A reason is required to revoke");
       var c = (d.certs||[]).filter(function(x){ return x.cert_id===id; })[0]; if(!c) throw new Error("No such certificate");
-      c.status = status; c.revoked_at = status==="revoked" ? new Date().toISOString() : null; c.revoke_reason = status==="revoked" ? String(reason).trim() : null; put(d); return c; }
+      c.status = status; c.revoked_at = status==="revoked" ? new Date().toISOString() : null; c.revoke_reason = status==="revoked" ? String(reason).trim() : null; put(d); return c; },
+    async certApproval(uid){ var a = (db().approvals||{})[uid]; return a ? {approved_at:a.approved_at} : null; },
+    async certApprovalsAll(){ var d = db(), me = ls("fpdemo:me"), all = Object.keys(d.approvals||{}).map(function(k){ return d.approvals[k]; }); return d.users[me] && d.users[me].role==="admin" ? all : all.filter(function(r){ return r.user_id===me; }); },
+    async certApprove(uid, on){ await wait(); var d = db(), me = ls("fpdemo:me"); if(!me || d.users[me].role!=="admin") throw new Error("Admins only");
+      if(!d.users[uid]) throw new Error("No such trainee");
+      d.approvals = d.approvals||{}; if(on===false) delete d.approvals[uid]; else if(!d.approvals[uid]) d.approvals[uid] = {user_id:uid, approved_by:me, approved_at:new Date().toISOString()};
+      put(d); return on!==false; }
   };
 }
 var B = LIVE && window.supabase ? supa() : demo();
@@ -194,6 +205,9 @@ var T = window.FPTrack = {
   certVerify: function(id){ return B.certVerify(id); },
   certsAll: function(){ return B.certsAll(); },
   certSet: function(id, status, reason){ return B.certSet(id, status, reason); },
+  certApproval: function(){ return ME ? B.certApproval(ME.id) : Promise.resolve(null); },
+  certApprovalsAll: function(){ return B.certApprovalsAll(); },
+  certApprove: function(uid, on){ return B.certApprove(uid, on); },
   /* new pages: sign-in required; sends to the sign-in page and back */
   async page(opts){
     opts = opts || {}; var p = null; try{ p = await T.init(); }catch(e){}

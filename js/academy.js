@@ -22,7 +22,7 @@ var DAYS = [
     summary: 'Billing property managers and commercial accounts, asking for reviews, keeping FieldPulse and QuickBooks matched, reading job profit, getting hours ready for payroll, logins, and the compliance checks.',
     start: ['Your Day 3 grade, and any hints or slips.', 'Recap: billing every finished job and following every estimate.', 'Today: commercial billing, QuickBooks matching, job profit, hours for payroll, logins and compliance.'] },
   { id: 'd5', num: '5', name: 'Review and certification',
-    summary: 'Take the final review check, fix your weak spots, get your practice result to Ready and write your reflection. The certificate unlocks once all ' + NL + ' lessons are done and practice is Ready.',
+    summary: 'Take the final review check, fix your weak spots, get your practice result to Ready and write your reflection. The certificate unlocks once all ' + NL + ' lessons are done, practice is Ready and your trainer approves.',
     start: ['Your Day 4 grade, and all four day grades side by side.', 'What the final check covers, and what a Ready practice result needs.', 'Today: the final check, your weak spots, the reflection and the certificate.'] }
 ];
 var XTRA = { id: 'x', num: '+', name: 'Owner reporting', tasks: 6, checks: 18,

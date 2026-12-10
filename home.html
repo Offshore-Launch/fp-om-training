@@ -248,7 +248,7 @@ class Component extends DCLogic {
         { n: '2 · Review', t: 'Redo any check you missed', d: 'My progress shows every lesson from Days 1 to 4 and which checks are still open.', go: 'Open My progress', href: 'progress.html' },
         { n: '3 · Practice', t: 'Get your practice result to Ready', d: 'All ' + ACAD.NT + ' practice tasks from Days 1 to 4 done, at least ' + ACAD.OWN + ' on your own, and no serious slips.', go: 'Open practice tasks', href: 'practice.html' },
         { n: '4 · Reflection', t: 'Write your reflection', d: 'Three short answers. Your trainer reads them before your results 1:1.', go: 'Open the reflection', href: 'final.html#reflect' },
-        { n: '5 · Certificate', t: 'Your certificate unlocks', d: 'When all ' + ACAD.NL + ' lessons and checks are done and practice is Ready. Nothing to send in.', go: 'Open Certificate', href: 'certificate.html' }
+        { n: '5 · Certificate', t: 'Your certificate unlocks', d: 'When all ' + ACAD.NL + ' lessons and checks are done, practice is Ready and your trainer approves. Nothing to send in.', go: 'Open Certificate', href: 'certificate.html' }
       ] };
     const nx = S.next, x = P[nx ? nx.id : ''] || {};
     const up = nx ? { img: nx.img, kicker: 'Up next · ' + ACAD.where(nx), title: nx.title,

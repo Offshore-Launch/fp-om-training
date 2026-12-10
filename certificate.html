@@ -116,7 +116,7 @@ body{margin:0;background:#0B0B0B}
     <sc-if value="{{issueErr}}"><p role="alert" style="margin:10px 0 0;font-size:14px;color:#B3261E">{{issueErr}}</p></sc-if>
 
     <section class="panel" style="margin-top:26px" aria-label="What you need to earn it">
-      <sc-for list="{{reqs}}" as="r" hint-placeholder-count="3">
+      <sc-for list="{{reqs}}" as="r" hint-placeholder-count="4">
         <div class="req">
           <span class="{{r.tcls}}" aria-hidden="true">{{r.mark}}</span>
           <div><p class="rq-t">{{r.t}}</p><p class="rq-d mut">{{r.d}}</p></div>
@@ -182,6 +182,9 @@ class Component extends DCLogic {
       Object.assign({ t: 'Pass every lesson check', d: 'All check questions answered right. You can retry a check as many times as you need.', v: S.chk + ' OF ' + ACAD.NL + ' PASSED', vc: chkOk ? ok : warn, go: chkOk ? '' : 'Open My progress', href: 'progress.html' }, tick(chkOk)),
       Object.assign({ t: 'Practice result: Ready', d: 'All ' + ACAD.NT + ' practice tasks from Days 1 to 4 done, at least ' + ACAD.OWN + ' on your own, and no serious slips.', v: pr ? (ACAD.pracResult(pr).toUpperCase() + ' · ' + (pReady ? pr.own + ' ON YOUR OWN' : pr.done + ' OF ' + ACAD.NT)) : 'NOT STARTED · 0 OF ' + ACAD.NT, vc: pReady ? ok : warn, go: pReady ? '' : 'Open practice', href: 'practice.html' }, tick(pReady))
     ];
+    /* Dec 10: the trainer approves before the certificate is issued */
+    const three = lesOk && chkOk && pReady, appr = !!D.approval || !!cert;
+    reqs.push(Object.assign({ t: 'Your trainer approves', d: 'Your trainer looks at your progress and approves the certificate. They can see your work: there is nothing to send in.', v: appr ? 'APPROVED' : three ? 'WAITING FOR YOUR TRAINER' : 'AFTER THE 3 ABOVE', vc: appr ? ok : warn, go: '', href: '#' }, tick(appr)));
     const name = cert ? cert.full_name : (me.full_name || me.email || '');
     const issued = cert ? ACAD.fmtDay(cert.issued_at) : '-', certId = cert ? cert.cert_id : 'BCB-FP-____';
     const fileName = 'BCB-FieldPulse-Certificate-' + certId + '.pdf';
@@ -189,11 +192,12 @@ class Component extends DCLogic {
     const makePdf = () => bcbCertPdf({ name, issued, certId, verify: (location.host + location.pathname.replace(/[^/]*$/, '') + 'verify.html'), title: 'BCB Partners Academy certificate', what: WHAT });
     return {
       nl: ACAD.NL, hd: ACAD.hdr(me), reqs, done, locked: !done,
-      lockText: revoked ? 'Revoked by an admin' : 'Unlocks when all 3 are done',
+      lockText: revoked ? 'Revoked by an admin' : three && !appr ? 'Waiting for your trainer to approve' : 'Unlocks when all 4 are done',
       issueErr: D.issueErr || '',
       intro: done ? 'You earned it. Download the PDF or share the verify link. Your trainer can see it in Team progress.'
         : revoked ? 'An admin revoked this certificate. Reason: ' + (cert.revoke_reason || 'not given') + '. Talk to your trainer.'
-        : 'This is Day 5 of the 5-day program. Finish the three items below and your certificate unlocks on its own. Nothing to send in.',
+        : three && !appr ? 'Your three items are done. Your trainer approves next. When they have, reload this page and your certificate unlocks.'
+        : 'This is Day 5 of the 5-day program. Finish the first three items below. Your trainer then approves, and your certificate unlocks. Nothing to send in.',
       certHead: done ? 'Your certificate' : revoked ? 'Your certificate (revoked)' : 'Your certificate (locked)',
       certCls: 'cert' + (done ? '' : ' locked'),
       name, issued: done || revoked ? issued : '-', certId: done || revoked ? certId : 'BCB-FP-____-____-________',
@@ -215,11 +219,12 @@ class Component extends DCLogic {
 }
 ACAD.start(Component, { auth: 'user' }, async () => {
   const [rows, pr] = await Promise.all([FPTrack.myEvents(), FPTrack.practiceGet()]);
-  let cert = await FPTrack.certMine(), issueErr = '';
+  let cert = await FPTrack.certMine(), issueErr = '', approval = null;
+  try { approval = await FPTrack.certApproval(); } catch (e) { approval = null; }
   const P = ACAD.progress(rows), S = ACAD.summary(P);
   const ready = S.done === ACAD.NL && S.chk === ACAD.NL && pr && pr.result === 'Ready' && pr.done >= ACAD.NT && pr.own >= ACAD.OWN && pr.serious === 0;
-  if (!cert && ready) { try { cert = await FPTrack.certIssue(); } catch (e) { issueErr = "All 3 are done, but the certificate couldn't be issued yet: " + (e && e.message ? e.message : 'try again later') + '. Reload the page in a minute. If it stays, tell your trainer.'; } }
-  return { S, pr, cert, issueErr };
+  if (!cert && ready && approval) { try { cert = await FPTrack.certIssue(); } catch (e) { issueErr = "All 4 are done, but the certificate couldn't be issued yet: " + (e && e.message ? e.message : 'try again later') + '. Reload the page in a minute. If it stays, tell your trainer.'; } }
+  return { S, pr, cert, issueErr, approval };
 });
 
 </script>
