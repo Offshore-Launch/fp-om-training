@@ -35,3 +35,10 @@
 #hx-vp .vp-fb p{margin:0;color:#c9d1db} #hx-vp .vp-fb .vp-sm{font-size:12.5px;color:#9ba5b1}
 #hx-vp .vp-yt{display:inline-block;background:#c8402c;color:#fff;font-weight:700;text-decoration:none;padding:10px 16px;border-radius:6px}
 #hx-vp .vp-yt:hover,#hx-vp .vp-yt:focus-visible{background:#a8341f;outline:none}
+/* Dec 10: the Steps tab is a plain numbered list. The FieldPulse rule "#px .g-steps li{display:flex}" (lesson-fp.css) was meant for the
+   FieldPulse walk-through rows and broke each step into columns here (every <b> became its own column). */
+#px .g-rail ol.g-steps{list-style:decimal;padding-left:22px;margin:0 0 12px;display:block}
+#px .g-rail ol.g-steps>li{display:list-item;padding:3px 0;margin:0 0 6px;border-radius:0;gap:0;font-size:.92rem;line-height:1.5}
+
+/* Dec 10: the lesson panel starts below the page header, so cap it to the space left on screen; its body then scrolls on its own (Jaspher asked for the right side bar to scroll). */
+@media (min-width:1101px){#px .g-rail{max-height:calc(100vh - 140px)}}

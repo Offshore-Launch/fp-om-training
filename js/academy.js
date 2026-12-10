@@ -38,6 +38,14 @@ if(NOCERT){
     start: ['Your Day 4 grade, and all four day grades side by side.', 'What a Ready practice result needs.', 'Today: your weak spots and your practice result.'] });
   XTRA.summary = 'Giving the owner clear numbers without them having to ask. Extra lessons.';
 }
+/* Dec 10 (ServiceTitan): a track with no practice tasks (NT is 0). Hands-on lessons have their Knowledge check in the practice copy; the rest are talked through with the trainer,
+   so Day 5 and the grade text leave out practice tasks, slips and the practice result. FieldPulse and Housecall Pro have tasks, so nothing changes there. */
+var NOPRAC = NT === 0;
+if(NOPRAC){
+  Object.assign(DAYS[4], { name: 'Review',
+    summary: 'Go back over any lesson or check question you missed, and redo any hands-on Knowledge check in the practice copy.',
+    start: ['Your Day 4 grade, and all four day grades side by side.', 'Your weak spots.', 'Today: go back over the lessons you need.'] });
+}
 DAYS.forEach(function(d){ if(d.id === 'd5') return; d.tasks = (PT[d.id] || []).length; d.checks = L.filter(function(x){ return x.day === d.id; }).reduce(function(a, x){ return a + (x.nq || 0); }, 0); });
 XTRA.tasks = (PT.x || []).length; XTRA.checks = L.filter(function(x){ return x.day === 'x'; }).reduce(function(a, x){ return a + (x.nq || 0); }, 0);
 
@@ -99,6 +107,7 @@ function fmtTime(iso){ return iso ? window.FPTrack.fmtTime(iso) : '-'; }
 /* practice result shown everywhere: from the saved practice row */
 /* the result is worked out again from the saved counts, so a result saved under an older task count is not shown as Ready */
 function pracResult(pr){
+  if(NOPRAC) return 'Inside each lesson';
   if(!pr) return 'Not started';
   var done = +pr.done || 0, own = +pr.own || 0, serious = +pr.serious || 0;
   if(done >= NT && own >= OWN && serious === 0) return 'Ready';
@@ -106,6 +115,7 @@ function pracResult(pr){
   return 'Not ready yet';
 }
 function pracText(pr){
+  if(NOPRAC) return 'Inside each lesson';
   if(!pr) return 'Not started';
   return pracResult(pr) + ' · ' + pr.done + ' of ' + NT;
 }
@@ -118,6 +128,7 @@ var GRADE_TEXT = 'Pass = every lesson and practice task of the day done, at most
   'Pass with coaching = all done and no serious slips, but more hints than that. Redo = a serious slip in that day\'s practice: start that day over in Practice tasks. ' +
   'The certificate still looks at the totals: all ' + NL + ' lessons and a Ready practice result (at most ' + MAXH + ' practice tasks with a hint across Days 1 to 4, no serious slips).';
 if(NOCERT) GRADE_TEXT = GRADE_TEXT.slice(0, GRADE_TEXT.indexOf(' The certificate still'));
+if(NOPRAC) GRADE_TEXT = 'Pass = every lesson of the day done: the walk-through or steps, the check questions, and the knowledge check (on your own in the practice copy for hands-on lessons, talked through with your trainer for the rest).';
 var GRADE_COLOR = { 'Pass': 'var(--ok)', 'Pass with coaching': 'var(--warn)', 'Redo': 'var(--red)', 'In progress': 'var(--paper)', 'Not started': 'var(--faint)' };
 function dayGrade(P, pr, d){
   var les = L.filter(function(x){ return x.day === d; });
@@ -136,7 +147,7 @@ function dayGrade(P, pr, d){
   var dd = DAYS.filter(function(x){ return x.id === d; })[0] || {};
   return { d: d, day: dayName(d), name: dd.name || '', grade: g, color: GRADE_COLOR[g],
     les: lesDone + ' of ' + les.length, kc: kc.length + ' done · ' + kcHint + ' with a hint',
-    tasks: tDone + ' of ' + ids.length + ' · ' + tHint + ' with a hint', serious: serious,
+    tasks: NOPRAC ? 'None yet' : tDone + ' of ' + ids.length + ' · ' + tHint + ' with a hint', serious: serious,
     n: { lesDone: lesDone, les: les.length, kc: kc.length, kcHint: kcHint, tDone: tDone, tasks: ids.length, tHint: tHint, serious: serious } };
 }
 function grades(P, pr){ return ['d1', 'd2', 'd3', 'd4'].map(function(d){ return dayGrade(P, pr, d); }); }
@@ -146,16 +157,18 @@ function agenda(d, P, pr){
   var D = DAYS.filter(function(x){ return x.id === d; })[0]; if(!D) return [];
   var start = { when: 'Start of day', t: 'Start-of-day check', who: 'With your trainer · 15 min', d: D.start || [] };
   if(d === 'd5' && NOCERT) return [start,
-    { when: 'Then', t: 'Review and practice', who: 'On your own', d: ['The steps below, in order.'] },
-    { when: 'End of day', t: 'Results 1:1', who: 'With your trainer', d: ['Your trainer goes over your four day grades and your practice result.'] }];
+    { when: 'Then', t: NOPRAC ? 'Review' : 'Review and practice', who: 'On your own', d: ['The steps below, in order.'] },
+    { when: 'End of day', t: 'Results 1:1', who: 'With your trainer', d: [NOPRAC ? 'Your trainer goes over your four day grades.' : 'Your trainer goes over your four day grades and your practice result.'] }];
   if(d === 'd5') return [start,
     { when: 'Then', t: 'Final check, review, practice and reflection', who: 'On your own', d: ['The five steps below, in order.'] },
     { when: 'End of day', t: 'Results 1:1', who: 'With your trainer', d: ['Your trainer goes over your four day grades, your final check and your reflection.'] }];
   var nL = L.filter(function(x){ return x.day === d; }).length, G = dayGrade(P || {}, pr, d);
+  /* Dec 10: a track with no practice tasks (ServiceTitan) skips the practice row */
   return [start,
-    { when: 'Then', t: nL + ' lessons · ' + D.checks + ' check questions', who: 'On your own', d: ['Each lesson: the walk-through, its check questions (retry as often as you need), then the knowledge check on your own.', 'Help videos and articles are inside each lesson.'] },
-    { when: 'Then', t: D.tasks + ' practice tasks', who: 'On your own', d: ['The same work again in the practice copy of ' + (window.ACAD_FSM || 'FieldPulse') + ', with no orange boxes.'] },
-    { when: 'End of day', t: 'Your day grade: ' + G.grade, who: 'On your own', d: ['See it on My progress. Your trainer sees it too and goes over it at the next start-of-day check.'], color: G.color }];
+    { when: 'Then', t: nL + ' lessons · ' + D.checks + ' check questions', who: 'On your own', d: [NOPRAC ? 'Each lesson: the walk-through in the practice copy (hands-on lessons) or the steps, its check questions (retry as often as you need), then the knowledge check: on your own in the practice copy for hands-on lessons, talked through with your trainer for the rest.' : 'Each lesson: the walk-through, its check questions (retry as often as you need), then the knowledge check on your own.', 'Help videos and articles are inside each lesson.'] },
+    D.tasks ? { when: 'Then', t: D.tasks + ' practice tasks', who: 'On your own', d: ['The same work again in the practice copy of ' + (window.ACAD_FSM || 'FieldPulse') + ', with no orange boxes.'] } : null,
+    NOPRAC ? { when: 'Then', t: 'Knowledge check talk-through', who: 'With your trainer', d: ['For today\'s lessons that aren\'t hands-on, talk through the scenario at the end of each one, then mark it done together.'] } : null,
+    { when: 'End of day', t: 'Your day grade: ' + G.grade, who: 'On your own', d: ['See it on My progress. Your trainer sees it too and goes over it at the next start-of-day check.'], color: G.color }].filter(Boolean);
 }
 
 /* the header: who is signed in, admin links, sign out */

@@ -143,13 +143,13 @@ class Component extends DCLogic {
     const F = [
       { id: 'fp', name: 'FieldPulse', mono: 'FP', live: true, blurb: 'The day-to-day office work, practiced on a FieldPulse look-alike with made-up customers.', facts: ['5-day program, ' + ACAD.NL + ' lessons', '45 SOPs', 'Help center videos and articles'] },
       { id: 'hcp', name: 'Housecall Pro', mono: 'HP', live: true, href: 'hcp/home.html', nl: 49, blurb: 'The day-to-day office work, practiced on a Housecall Pro look-alike with made-up customers.', facts: ['5-day program, 49 lessons plus 5 extra', 'Housecall Pro help center articles'] },
-      { id: 'st', name: 'ServiceTitan', mono: 'ST' },
+      { id: 'st', name: 'ServiceTitan', mono: 'ST', live: true, href: 'st/home.html', nl: 54, blurb: 'The day-to-day office work in ServiceTitan: steps and help articles for every lesson, videos for most, and a hands-on practice copy for 38 lessons.', facts: ['5-day program, 54 lessons plus 5 extra', 'ServiceTitan help center articles and videos'] },
       { id: 'jb', name: 'Jobber', mono: 'JB' }
     ];
     const cards = F.map((f) => ({ name: f.name, mono: f.mono, blurb: f.blurb || '', facts: f.facts || [], live: !!f.live,
       tag: f.live ? 'Available' : 'Coming soon', tagc: f.live ? '#1E7A3C' : '#E8A93C', cls: 'fsm' + (f.live ? ' live' : ' soon'),
       aria: f.live ? 'Open the ' + f.name + ' training' : f.name + ' training, coming soon', href: f.href || 'home.html',
-      prog: (f.id === 'hcp' ? S.hcp : n) + ' of ' + (f.nl || ACAD.NL) + ' lessons', pct: Math.round((f.id === 'hcp' ? S.hcp : n) / (f.nl || ACAD.NL) * 100) + '%', go: (f.id === 'hcp' ? S.hcp : (n || S.opened)) ? 'Continue training' : 'Start training' }));
+      prog: (f.id === 'fp' ? n : S[f.id] || 0) + ' of ' + (f.nl || ACAD.NL) + ' lessons', pct: Math.round((f.id === 'fp' ? n : S[f.id] || 0) / (f.nl || ACAD.NL) * 100) + '%', go: (f.id === 'fp' ? (n || S.opened) : S[f.id]) ? 'Continue training' : 'Start training' }));
     return { cards, hd: ACAD.hdr(this.props.me) };
   }
 }
@@ -157,6 +157,9 @@ ACAD.start(Component, { auth: 'user' }, async () => { const rows = await FPTrack
   /* Housecall Pro progress: lessons of Days 1 to 4 with all 3 parts done (Module 6 is extra). Live: this person's saved HCP rows. Demo: the HCP demo store. */
   S.hcp = 0; try { let ev = []; if (FPTrack.live) ev = (await FPTrack.myEventsAll()).filter((e) => /^h/.test(e.lesson_id)); else { const d = JSON.parse(localStorage.getItem('fpdemo:db:hcp') || 'null'), me = JSON.parse(localStorage.getItem('fpdemo:me') || 'null'); if (d && me) ev = d.events.filter((e) => e.user_id === me); }
     const p = {}; ev.forEach((e) => { if (/^(walk|check|practice)$/.test(e.part)) (p[e.lesson_id] = p[e.lesson_id] || {})[e.part] = 1; }); S.hcp = Object.keys(p).filter((k) => p[k].walk && p[k].check && p[k].practice && !/^hm6-/.test(k)).length; } catch (e) {}
+  /* Dec 10: ServiceTitan progress, same rule (lesson ids start with "t"; Module 6 is extra). */
+  S.st = 0; try { let ev = []; if (FPTrack.live) ev = (await FPTrack.myEventsAll()).filter((e) => /^t/.test(e.lesson_id)); else { const d = JSON.parse(localStorage.getItem('fpdemo:db:st') || 'null'), me = JSON.parse(localStorage.getItem('fpdemo:me') || 'null'); if (d && me) ev = d.events.filter((e) => e.user_id === me); }
+    const p = {}; ev.forEach((e) => { if (/^(walk|check|practice)$/.test(e.part)) (p[e.lesson_id] = p[e.lesson_id] || {})[e.part] = 1; }); S.st = Object.keys(p).filter((k) => p[k].walk && p[k].check && p[k].practice && !/^tm6-/.test(k)).length; } catch (e) {}
   return S; });
 
 </script>
