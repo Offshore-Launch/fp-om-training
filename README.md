@@ -46,7 +46,7 @@ Trainees see only their own rows. Admins see everyone. The verify page shows onl
 3. js/config.js holds the Project URL and the public key. Never put the secret or service_role key in this repo.
 4. GitHub Pages: Settings > Pages > Deploy from a branch > main > / (root).
 
-Leave js/config.js blank and the site runs in demo mode (nothing saved online, any email with the password demo, an email with "admin" in it is an admin).
+Leave js/config.js blank and the site runs in demo mode (nothing saved online, any email with the password demo, an email with "admin" in it is an admin). Demo mode runs only on your own computer (localhost). On any other address a blank or failed setup shows "Could not load. Please refresh the page.".
 
 ## Add a trainee
 

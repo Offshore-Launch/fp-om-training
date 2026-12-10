@@ -135,6 +135,7 @@ table.lt td{padding:10px 16px;border-bottom:1px solid var(--line)}
                 <button type="button" class="whob" onClick="{{r.pick}}" aria-label="{{r.aria}}">
                   <span class="wn" style="display:block;font-weight:600">{{r.name}}</span>
                   <span class="faint" style="display:block;font-size:13px">{{r.email}}</span>
+                  <sc-if value="{{r.note}}"><span role="alert" style="display:block;font-size:12.5px;color:var(--red)">{{r.note}}</span></sc-if>
                 </button>
               </td>
               <td style="min-width:150px">
@@ -163,6 +164,7 @@ table.lt td{padding:10px 16px;border-bottom:1px solid var(--line)}
             <h2 class="h2">{{sel.name}}</h2>
             <span class="mut" style="font-size:14px">{{sel.summary}}</span>
           </div>
+          <sc-if value="{{sel.bad}}" hint-placeholder-val="{{ false }}"><p role="alert" style="margin:10px 0 0;font-size:13.5px;color:var(--red)">{{sel.bad}}</p></sc-if>
           <div style="margin-top:14px;border:1px solid var(--line);overflow-x:auto">
             <table class="lt">
               <thead><tr><th>Day</th><th>Lessons</th><th>Knowledge checks</th><th>Practice tasks</th><th>Serious slips</th><th>Grade</th></tr></thead>
@@ -249,6 +251,16 @@ const OK = 'var(--ok)', NO = 'var(--faint)', MID = 'var(--warn)', INFO = 'var(--
 const DAYN = { f: 'Day 1 · Foundations', m1: 'Days 1 and 2 · Module 1: Calls and new jobs (lessons 1 to 5 on Day 1, 6 to 9 on Day 2)', m2: 'Day 2 · Module 2: Scheduling and dispatch', m3: 'Days 3 and 4 · Module 3: Invoicing and getting paid (lessons 1 to 8 on Day 3, 9 and 10 on Day 4)', m4: 'Day 3 · Module 4: Estimates', m5: 'Day 4 · Module 5: Accounting and payroll', m7: 'Day 4 · Module 7: Compliance and admin', m6: 'Extra · Module 6: Owner reporting (not part of the certificate)' };
 const SHOW = ['f', 'm1', 'm2', 'm3', 'm4', 'm5', 'm7', 'm6'];
 const RQ = ['Hardest part of Days 1 to 4', 'Wants more practice on', 'Will check first with a client'];
+/* Dec 10: a practice row holds free-form data saved by the trainee's own browser. Entries this page cannot use are left out
+   and the trainee is marked. If the whole row cannot be read it is dropped. Either way one odd value cannot blank this page for the trainer. */
+function restartsOf(pr){ return pr && pr.data && Array.isArray(pr.data.restarts) ? pr.data.restarts.filter((r) => r && typeof r === 'object') : []; }
+/* '' = fine, 'part' = some of it was left out, 'all' = the row cannot be read */
+function oddRow(P, pr){
+  try { ACAD.grades(P, pr); ACAD.pracResult(pr); restartsOf(pr).forEach((r) => String(r.d) + r.done + r.slips + r.serious + ACAD.fmtTime(r.at));
+    const d = pr.data, rs = d && typeof d === 'object' ? d.restarts : undefined;
+    return (d != null && typeof d !== 'object') || (rs != null && (!Array.isArray(rs) || rs.some((r) => !r || typeof r !== 'object'))) ? 'part' : '';
+  } catch (e) { return 'all'; }
+}
 function build(D){
   const byU = {}; D.events.forEach((e) => { (byU[e.user_id] = byU[e.user_id] || []).push(e); });
   const pick1 = (arr) => { const m = {}; (arr || []).forEach((r) => { m[r.user_id] = r; }); return m; };
@@ -256,7 +268,8 @@ function build(D){
   D.finals.forEach((f) => { (FN[f.user_id] = FN[f.user_id] || []).push(f); });
   const people = D.profiles.filter((u) => u.role !== 'admin').concat(D.profiles.filter((u) => u.role === 'admin' && byU[u.id]));
   return people.map((u) => { const rows = byU[u.id] || [], P = ACAD.progress(rows), S = ACAD.summary(P);
-    return { u, rows, P, S, pr: PR[u.id] || null, refl: RF[u.id] || null, cert: CT[u.id] || null, appr: AP[u.id] || null, fin: FN[u.id] || [] }; });
+    const pr0 = PR[u.id] || null, odd = pr0 ? oddRow(P, pr0) : '';
+    return { u, rows, P, S, pr: odd === 'all' ? null : pr0, odd, refl: RF[u.id] || null, cert: CT[u.id] || null, appr: AP[u.id] || null, fin: FN[u.id] || [] }; });
 }
 class Component extends DCLogic {
   constructor(p){ super(p); this.T = build(p.data); this.state = { f: 'all', sel: this.T[0] ? this.T[0].u.id : null, open: { f: true }, apprBusy: false, apprErr: '' }; }
@@ -281,7 +294,7 @@ class Component extends DCLogic {
       return { nl: ACAD.NL, name, email: t.u.email, done: t.S.done, pct: Math.round(t.S.done / ACAD.NL * 100) + '%', sops: t.S.sops, time: t.S.min ? ACAD.fmtMin(t.S.min) : '-',
         last: t.S.last ? ACAD.fmtTime(t.S.last) : 'Not started', fin: finTxt(t),
         prac: t.pr ? ACAD.pracResult(t.pr) + ' · ' + t.pr.done + '/' + ACAD.NT : '-', pc: t.pr && ACAD.pracResult(t.pr) === 'Ready' ? OK : t.pr ? INFO : NO,
-        aria: 'Show ' + name, cls: 'row' + (this.state.sel === t.u.id ? ' sel' : ''), pick: () => this.setState({ sel: t.u.id, apprErr: '' }),
+        note: t.odd === 'all' ? 'This record could not be read' : t.odd ? 'Part of this record could not be read' : '', aria: 'Show ' + name, cls: 'row' + (this.state.sel === t.u.id ? ' sel' : ''), pick: () => this.setState({ sel: t.u.id, apprErr: '' }),
         mods: ['d1', 'd2', 'd3', 'd4', 'x'].map((d) => { const ls = ACAD.L.filter((x) => x.day === d), n = ls.filter((x) => ACAD.isDone(t.P, x.id)).length, started = ls.some((x) => t.P[x.id]);
           const G = d === 'x' ? null : ACAD.dayGrade(t.P, t.pr, d);
           return { t: n ? n + '/' + ls.length : (started ? '0/' + ls.length : '-'), c: n === ls.length ? OK : n ? 'var(--paper)' : NO,
@@ -299,12 +312,12 @@ class Component extends DCLogic {
         return { t: (NAME[k] || r.part) + ' ' + nm + extra, when: ACAD.fmtTime(r.created_at), c: r.part === 'open' ? MID : OK };
       });
       const cert = t.cert ? (t.cert.status === 'active' ? t.cert.cert_id + ', issued ' + ACAD.fmtDay(t.cert.issued_at) : 'Revoked (' + (t.cert.revoke_reason || 'no reason') + ')') : 'Not yet';
-      const RL = t.pr && t.pr.data && Array.isArray(t.pr.data.restarts) ? t.pr.data.restarts : [], RN = (t.pr && t.pr.data && +t.pr.data.restartCount) || RL.length;
+      const RL = restartsOf(t.pr), RN = (t.pr && t.pr.data && +t.pr.data.restartCount) || RL.length;
       const RS = (RN > RL.length ? [{ t: RN + ' restarts in all, the last ' + RL.length + ' shown', when: '' }] : []).concat(RL.map((r) => ({ t: (+r.d === 5 ? 'Extra' : 'Day ' + r.d) + ': ' + r.done + ' tasks and ' + r.slips + ' slips cleared' + (r.serious ? ' (' + r.serious + ' serious)' : ''), when: ACAD.fmtTime(r.at) })));
       const ready = t.S.done === ACAD.NL && t.S.chk === ACAD.NL && !!t.pr && t.pr.result === 'Ready' && t.pr.done >= ACAD.NT && t.pr.own >= ACAD.OWN && t.pr.serious === 0;
       const apprText = t.appr ? 'Approved ' + ACAD.fmtDay(t.appr.approved_at) + '. ' + (ready ? 'The certificate is issued when the trainee next opens their Certificate page.' : 'The certificate is issued once the lessons and practice are also done.')
         : (ready ? 'Lessons and practice are done. ' : 'Lessons and practice are not done yet. ') + 'No certificate is issued until you approve.';
-      sel = { canAppr: !t.cert, apprText, apprBtn: t.appr ? 'Take back approval' : 'Approve certificate', apprCls: 'btn' + (t.appr ? ' ghost' : ''), apprBusy: this.state.apprBusy, apprErr: this.state.apprErr, apprDo: () => this.approve(t, !t.appr),
+      sel = { bad: !t.odd ? '' : (t.odd === 'all' ? "This trainee's practice record could not be read, so their practice tasks are left out." : "Part of this trainee's practice record could not be read and is left out.") + ' Tell the person who looks after the Academy.', canAppr: !t.cert, apprText, apprBtn: t.appr ? 'Take back approval' : 'Approve certificate', apprCls: 'btn' + (t.appr ? ' ghost' : ''), apprBusy: this.state.apprBusy, apprErr: this.state.apprErr, apprDo: () => this.approve(t, !t.appr),
         grades: ACAD.grades(t.P, t.pr), hasRestarts: RS.length > 0, restarts: RS, hasDay5: !!(t.fin.length || t.refl || t.pr || t.cert || t.appr), fin: finTxt(t), prac: t.pr ? ACAD.pracResult(t.pr) + ', ' + t.pr.done + ' of ' + ACAD.NT + ' done, ' + t.pr.own + ' on own, ' + t.pr.serious + ' serious slips' : 'Not started', cert,
         refl: t.refl ? [t.refl.r1, t.refl.r2, t.refl.r3].map((a, i) => ({ q: RQ[i], a: a || '-' })) : [],
         name: t.u.full_name || t.u.email, summary: t.S.done + ' of ' + ACAD.NL + ' lessons' + (t.S.extra ? ' + ' + t.S.extra + ' extra' : '') + ' · ' + t.S.sops + ' of 45 SOPs read · ' + ACAD.fmtMin(t.S.min),
@@ -324,7 +337,7 @@ class Component extends DCLogic {
     const nt = T.filter((x) => x.u.role !== 'admin').length;
     return { hd: ACAD.hdr(this.props.me), filters, rows, noRows: !rows.length, hasSel: !!sel, gradeText: ACAD.GRADE_TEXT,
       sub: nt + (nt === 1 ? ' trainee' : ' trainees') + '. Updated ' + ACAD.fmtTime(this.props.data.at) + '.',
-      sel: sel || { grades: [], name: '', summary: '', mods: [], log: [], hasDay5: false, fin: '', refl: [], prac: '', cert: '', hasRestarts: false, restarts: [], canAppr: false, apprText: '', apprBtn: '', apprCls: 'btn', apprBusy: false, apprErr: '', apprDo: () => {} },
+      sel: sel || { bad: '', grades: [], name: '', summary: '', mods: [], log: [], hasDay5: false, fin: '', refl: [], prac: '', cert: '', hasRestarts: false, restarts: [], canAppr: false, apprText: '', apprBtn: '', apprCls: 'btn', apprBusy: false, apprErr: '', apprDo: () => {} },
       csv: () => {
         const q = (v) => { let x = String(v == null ? '' : v); if (x === '-') x = ''; if (/^[=+\-@\t\r]/.test(x)) x = "'" + x; return '"' + x.replace(/"/g, '""') + '"'; };
         const head = ['Name', 'Email', 'Lessons done (of ' + ACAD.NL + ')', 'Day 1', 'Day 2', 'Day 3', 'Day 4', 'Extra', 'Day 1 grade', 'Day 2 grade', 'Day 3 grade', 'Day 4 grade', 'Knowledge check hints', 'Knowledge check start-overs', 'Practice result', 'Practice done', 'Practice on own', 'Final check', 'SOPs read', 'Minutes', 'Last active', 'Certificate', 'Practice days started over'];

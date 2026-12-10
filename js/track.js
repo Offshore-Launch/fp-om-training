@@ -117,7 +117,20 @@ function demo(){
       put(d); return on!==false; }
   };
 }
-var B = LIVE && window.supabase ? supa() : demo();
+/* Dec 10: demo mode is for a developer's own computer only. On any other address, if the sign-in service did not load
+   (or the settings are blank), the page says so and waits. Before this it fell back to demo mode, so anyone who blocked
+   one file could get a made-up admin view or certificate on the real address. */
+var LOCAL = /^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname) || location.protocol === "file:";
+function down(){
+  function show(){ var p = document.createElement("div"); p.setAttribute("role", "alert");
+    p.style.cssText = "position:fixed;inset:0;z-index:2147483647;display:grid;place-items:center;padding:24px;background:#F2F1EE;color:#0B0B0B;font:600 18px/1.4 system-ui,sans-serif;text-align:center";
+    p.textContent = "Could not load. Please refresh the page."; (document.body || document.documentElement).appendChild(p); }
+  if(document.body) show(); else document.addEventListener("DOMContentLoaded", show);
+  /* every call waits forever, so no page goes on to show anything behind the message */
+  var never = function(){ return new Promise(function(){}); };
+  return new Proxy({live:true}, {get: function(t, k){ return k in t ? t[k] : never; }});
+}
+var B = LIVE && window.supabase ? supa() : LOCAL ? demo() : down();
 
 /* ---------- state ---------- */
 var ME = null, PROF = null, OUTKEY = null, TIMEKEY = null, OPENKEY = null, PRACKEY = null, FLUSHING = false;
