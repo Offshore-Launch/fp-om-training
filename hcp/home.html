@@ -206,6 +206,12 @@ body{margin:0;background:#0B0B0B}
               <div><p class="lbl">{{p.n}}</p><p style="margin:6px 0 0;font-size:16px;font-weight:600">{{p.t}}</p><p class="mut" style="margin:4px 0 10px;font-size:14px;line-height:1.45">{{p.d}}</p><a href="{{p.href}}" style="font-size:14px;font-weight:600">{{p.go}} &rarr;</a></div>
             </sc-for>
           </div>
+          <div style="margin-top:22px;border:1px solid var(--line2);padding:20px 22px" aria-label="OM Certification">
+            <p class="lbl">Certification</p>
+            <p style="margin:8px 0 0;font-size:16px;font-weight:600">{{cert.title}}</p>
+            <p class="mut" style="margin:6px 0 0;font-size:14px;line-height:1.5">{{cert.text}}</p>
+            <sc-if value="{{cert.go}}"><a class="btn" href="../certification.html" style="margin-top:14px">{{cert.go}}</a></sc-if>
+          </div>
         </sc-if>
       </div>
     </main>
@@ -222,7 +228,18 @@ body{margin:0;background:#0B0B0B}
 
 class Component extends DCLogic {
   constructor(p){ super(p); const q = new URLSearchParams(location.search).get('day'); const S = p.data.S;
-    this.state = { cur: /^(d[1-5]|x)$/.test(q || '') ? q : S.curDay, sq: '' }; }
+    this.state = { cur: /^(d[1-5]|x)$/.test(q || '') ? q : S.curDay, sq: '', cert: null }; }
+  componentDidMount(){ this.loadCert(); }
+  /* Day 5 card: ask the OM Certification (its own app) whether this trainee has a certification day. It answers with dates only. */
+  async loadCert(){
+    const C = window.FP_CONFIG || {};
+    if(!FPTrack.live || !C.CERT_URL) return;
+    try{
+      const token = await FPTrack.token(); if(!token) return;
+      const r = await fetch(C.CERT_URL + '/api/academy/status', { headers: { Authorization: 'Bearer ' + token } });
+      this.setState({ cert: r.ok ? await r.json() : { state: 'unknown' } });
+    }catch(e){ this.setState({ cert: { state: 'unknown' } }); }
+  }
   renderVals() {
     const P = this.props.data.P, S = this.props.data.S, me = this.props.me || {};
     const STS = (id) => ACAD.isDone(P, id) ? ['Done', 'var(--ok)'] : P[id] ? ['In progress', 'var(--warn)'] : ['Not started', 'var(--faint)'];
@@ -248,6 +265,16 @@ class Component extends DCLogic {
         { n: '1 · Review', t: 'Redo any check you missed', d: 'My progress shows every lesson from Days 1 to 4 and which checks are still open.', go: 'Open My progress', href: 'progress.html' },
         { n: '2 · Practice', t: 'Get your practice result to Ready', d: 'All ' + ACAD.NT + ' practice tasks from Days 1 to 4 done, at least ' + ACAD.OWN + ' on your own, and no serious slips.', go: 'Open practice tasks', href: 'practice.html' }
       ] };
+    /* the certification card: times are shown in this computer's own time zone */
+    const cs = this.state.cert, tm = (ms) => new Date(ms).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
+    const dayOf = (ms) => new Date(ms).toDateString() === new Date().toDateString() ? 'today' : new Date(ms).toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' });
+    const cert = !FPTrack.live ? { title: 'OM Certification', text: 'The certification opens only from the live Academy.', go: '' }
+      : !cs ? { title: 'OM Certification', text: 'Checking your certification day...', go: '' }
+      : cs.state === 'scheduled' ? { title: cs.startsAt ? 'Your certification day is scheduled for ' + dayOf(cs.startsAt) + ', ' + tm(cs.startsAt) + ' to ' + tm(cs.endsAt) + '.' : 'Your certification is ready to start.', text: 'Use Chrome on a computer with a working microphone. Have Slack open.', go: 'Start certification' }
+      : cs.state === 'complete' ? { title: 'Your certification day is complete.', text: 'Your trainer will share the result.', go: '' }
+      : cs.state === 'none' ? { title: 'No certification is scheduled yet.', text: 'Your trainer sets the date.', go: '' }
+      : cs.state === 'staff' ? { title: 'OM Certification', text: 'You are signed in as staff. The staff page is where a certification day is scheduled and results are read.', go: 'Open the staff page' }
+      : { title: 'OM Certification', text: 'The certification is not answering right now. You can still try to open it.', go: 'Start certification' };
     const nx = S.next, x = P[nx ? nx.id : ''] || {};
     const up = nx ? { img: nx.img, kicker: 'Up next · ' + ACAD.where(nx), title: nx.title,
         sub: (x.walk ? 'Walk-through done' : x.open ? 'Walk-through started' : 'Not started yet') + (nx.vid ? ' · ' + nx.vid : ''), href: ACAD.href(nx), go: x.open ? 'Continue lesson' : 'Start lesson' }
@@ -255,7 +282,7 @@ class Component extends DCLogic {
     const first = String(me.full_name || me.email || '').split(/[\s@]/)[0] || 'there';
     const dayTxt = S.curDay === 'd5' ? 'Day 5 of 5.' : 'Day ' + S.curDay.slice(1) + ' of 5.';
     return Object.assign({ hd: ACAD.hdr(me), hello: this.props.data.any ? 'Welcome back' : 'Welcome', first,
-      line: S.done + ' of ' + ACAD.NL + ' lessons done. ' + dayTxt, up, mods, extras, cur }, ACAD.search(this));
+      line: S.done + ' of ' + ACAD.NL + ' lessons done. ' + dayTxt, up, mods, extras, cur, cert }, ACAD.search(this));
   }
 }
 ACAD.start(Component, { auth: 'user' }, async () => { const [rows, pr] = await Promise.all([FPTrack.myEvents(), FPTrack.practiceGet()]); const P = ACAD.progress(rows); return { P, S: ACAD.summary(P), any: rows.length > 0, pr }; });

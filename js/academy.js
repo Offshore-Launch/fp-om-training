@@ -34,7 +34,7 @@ var NOCERT = !!window.ACAD_NOCERT;
 if(NOCERT){
   DAYS[0].start = ['How the 5 days work: Days 1 to 4 teach the work, Day 5 reviews it.', 'How each day is graded.', DAYS[0].start[2]];
   Object.assign(DAYS[4], { name: 'Review',
-    summary: 'Fix your weak spots and get your practice result to Ready. Certification is coming later.',
+    summary: 'Fix your weak spots and get your practice result to Ready. Your OM Certification opens from this page on the day your trainer sets.',
     start: ['Your Day 4 grade, and all four day grades side by side.', 'What a Ready practice result needs.', 'Today: your weak spots and your practice result.'] });
   XTRA.summary = 'Giving the owner clear numbers without them having to ask. Extra lessons.';
 }

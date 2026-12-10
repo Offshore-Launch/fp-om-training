@@ -18,6 +18,8 @@ function supa(){
   return {
     live: true,
     async session(){ var d = chk(await sb.auth.getSession()); return d.session ? d.session.user : null; },
+    /* the signed-in person's current token: handed to the OM Certification so they sign in once */
+    async token(){ var d = chk(await sb.auth.getSession()); return d.session ? d.session.access_token : null; },
     async signIn(email, pw){ var d = chk(await sb.auth.signInWithPassword({email:email, password:pw})); return d.user; },
     async signOut(){ await sb.auth.signOut(); },
     async setPassword(pw){ chk(await sb.auth.updateUser({password:pw})); },
@@ -54,6 +56,7 @@ function demo(){
   function wait(){ return new Promise(function(r){ setTimeout(r, 30); }); }
   return {
     live: false,
+    async token(){ return null; },
     async session(){ var u = ls("fpdemo:me"); return u ? {id:u, email:db().users[u].email} : null; },
     async signIn(email, pw){ await wait(); email = String(email||"").trim().toLowerCase();
       if(!/^[^@\s]+@[^@\s]+$/.test(email) || pw!=="demo") throw new Error("Invalid login credentials");
@@ -165,6 +168,7 @@ var T = window.FPTrack = {
     flush(); return PROF;
   },
   async signOut(){ await B.signOut(); ME = PROF = null; },
+  token: function(){ return B.token(); },
   setPassword: function(pw){ return B.setPassword(pw); },
   /* the lesson pages call these */
   open: function(id){ if(!ME) return; var o = ls(OPENKEY) || {}; if(o[id]) return; o[id] = 1; ls(OPENKEY, o); queue({lesson_id:id, part:"open", minutes:0}); },

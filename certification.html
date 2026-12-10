@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>OM Certification · BCB Partners Academy</title>
+<style>
+body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:#0B0B0B;color:#F2F1EE;font-family:'Archivo',system-ui,-apple-system,'Segoe UI',sans-serif;font-size:15px;line-height:1.5}
+main{width:100%;max-width:460px;padding:32px 24px}
+h1{margin:0 0 10px;font-size:24px;font-weight:600}
+p{margin:0 0 14px;color:rgba(242,241,238,.74)}
+a{color:#F2F1EE;text-underline-offset:3px}
+</style>
+</head>
+<body>
+<main>
+  <h1 id="title">Opening your certification</h1>
+  <p id="text">One moment.</p>
+  <p id="back" hidden><a href="hcp/home.html?day=d5">Back to Day 5</a></p>
+  <noscript><p>This page needs JavaScript. Turn it on and reload.</p></noscript>
+  <form id="go" method="post" hidden><input type="hidden" name="access_token" id="tok"></form>
+</main>
+<script src="js/config.js"></script>
+<script src="js/vendor/supabase-2.117.3.min.js"></script>
+<script src="js/track.js"></script>
+<script>
+/* The OM Certification runs in its own app. This page hands the signed-in trainee over to it, so they sign in once.
+   The Academy token travels in a form post, never in an address. The certification asks the Academy's
+   sign-in service who the token belongs to before it lets anyone in. */
+(async function(){
+  var T = window.FPTrack, C = window.FP_CONFIG || {};
+  function say(title, text){ document.getElementById('title').textContent = title; document.getElementById('text').textContent = text; document.getElementById('back').hidden = false; }
+  if(!T || !T.live || !C.CERT_URL) return say('Not available here', 'The certification opens only from the live Academy.');
+  var me = null, token = null;
+  try{ me = await T.init(); token = me ? await T.token() : null; }catch(e){}
+  if(!token){ location.replace('index.html?next=' + encodeURIComponent('certification.html')); return; }
+  var form = document.getElementById('go');
+  form.action = C.CERT_URL + '/api/auth/handoff';
+  document.getElementById('tok').value = token;
+  form.submit();
+})();
+</script>
+</body>
+</html>
