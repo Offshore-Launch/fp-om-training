@@ -13,8 +13,13 @@ function supa(){
   async function all(q){ var out = [], from = 0, n = 1000; for(;;){ var d = chk(await q().range(from, from+n-1)); out = out.concat(d); if(d.length<n) return out; from += n; } }
   /* Nov 19 (HCP go-live): each training reads only its own lesson rows (HCP lesson ids start with "h") and keeps its own practice row */
   /* read the track when called: track.js loads before the track catalog sets window.ACAD_TRACK */
-  function PT(){ return window.ACAD_TRACK === "hcp" ? "hcp_practice_results" : "practice_results"; }
-  function mine(rows){ var hcp = window.ACAD_TRACK === "hcp"; return (rows||[]).filter(function(r){ var h = /^h/.test(r.lesson_id||""); return hcp ? h : !h; }); }
+  /* Dec 10 (ServiceTitan track): ServiceTitan has no practice tasks table (its hands-on checks are saved as lesson rows),
+     so on that track PT() is null and the practice calls below read nothing and save nothing. */
+  function PT(){ var t = window.ACAD_TRACK; return t === "hcp" ? "hcp_practice_results" : t === "st" ? null : "practice_results"; }
+  /* Dec 10: ServiceTitan lesson ids start with "t". Each track reads only its own rows; FieldPulse reads the rest (f-, m..., sop-).
+     Live mode needs supabase st_lessons_2026_12_10.sql first: the lesson_id rule on lesson_events refuses "t" ids until it runs. */
+  function mine(rows){ var t = window.ACAD_TRACK; return (rows||[]).filter(function(r){ var id = r.lesson_id||"";
+    return t === "hcp" ? /^h/.test(id) : t === "st" ? /^t/.test(id) : !/^[ht]/.test(id); }); }
   return {
     live: true,
     async session(){ var d = chk(await sb.auth.getSession()); return d.session ? d.session.user : null; },
@@ -30,9 +35,9 @@ function supa(){
     async profiles(){ return all(function(){ return sb.from("profiles").select("id,email,full_name,role,created_at").order("full_name"); }); },
     async events(){ return mine(await all(function(){ return sb.from("lesson_events").select("user_id,lesson_id,part,score,total,hints,minutes,created_at").order("id"); })); },
     /* 5-day program: practice result, final check, reflection, certificate */
-    async practiceGet(uid){ return chk(await sb.from(PT()).select("data,done,own,serious,slips,result,updated_at").eq("user_id", uid).maybeSingle()); },
-    async practiceSave(row){ chk(await sb.from(PT()).upsert(row, {onConflict:"user_id"})); },
-    async practiceAll(){ return all(function(){ return sb.from(PT()).select("user_id,data,done,own,serious,slips,result,updated_at").order("user_id"); }); },
+    async practiceGet(uid){ if(!PT()) return null; return chk(await sb.from(PT()).select("data,done,own,serious,slips,result,updated_at").eq("user_id", uid).maybeSingle()); },
+    async practiceSave(row){ if(!PT()) return; chk(await sb.from(PT()).upsert(row, {onConflict:"user_id"})); },
+    async practiceAll(){ if(!PT()) return []; return all(function(){ return sb.from(PT()).select("user_id,data,done,own,serious,slips,result,updated_at").order("user_id"); }); },
     async finalAdd(row){ chk(await sb.from("final_checks").insert(row)); },
     async finalMine(uid){ return chk(await sb.from("final_checks").select("score,by_day,created_at").eq("user_id", uid).order("id")); },
     async finalAll(){ return all(function(){ return sb.from("final_checks").select("user_id,score,by_day,created_at").order("id"); }); },
