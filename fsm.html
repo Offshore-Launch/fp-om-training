@@ -96,6 +96,13 @@ body{margin:0;background:#0B0B0B}
   </header>
 
   <main style="padding:56px 48px 72px;box-sizing:border-box;width:100%;max-width:1320px;margin:0 auto">
+    <section style="margin:0 0 48px;border:1px solid var(--line2);padding:24px 26px;max-width:860px" aria-label="OM Certification">
+      <p class="lbl">One day · 9:00 AM to 5:00 PM</p>
+      <p class="h2" style="font-size:30px;margin-top:8px">OM Certification</p>
+      <p style="margin:10px 0 0;font-size:16px;font-weight:600">{{cert.title}}</p>
+      <p class="mut" style="margin:6px 0 0;font-size:14.5px;line-height:1.5">{{cert.text}}</p>
+      <sc-if value="{{cert.go}}"><a class="btn" href="certification.html" style="margin-top:14px">{{cert.go}}</a></sc-if>
+    </section>
     <h1 class="h1" style="font-size:58px;max-width:900px">Choose your training</h1>
     <p class="mut" style="margin:14px 0 0;font-size:18px;max-width:640px">Each training is built for one FSM. Pick the one you'll be working in.</p>
 
@@ -138,8 +145,31 @@ body{margin:0;background:#0B0B0B}
 <script>
 
 class Component extends DCLogic {
+  constructor(p){ super(p); this.state = { cert: null }; }
+  componentDidMount(){ this.loadCert(); }
+  /* Dec 14: the OM Certification card, on the first page after sign-in. The same card as Housecall Pro's Day 5:
+     it asks the certification app (its own app) whether this person has a certification day. Dates only. */
+  async loadCert(){
+    const C = window.FP_CONFIG || {};
+    if(!FPTrack.live || !C.CERT_URL) return;
+    try{
+      const token = await FPTrack.token(); if(!token) return;
+      const r = await fetch(C.CERT_URL + '/api/academy/status', { headers: { Authorization: 'Bearer ' + token } });
+      this.setState({ cert: r.ok ? await r.json() : { state: 'unknown' } });
+    }catch(e){ this.setState({ cert: { state: 'unknown' } }); }
+  }
   renderVals() {
     const S = this.props.data, n = S.done;
+    /* times are shown in this computer's own time zone */
+    const cs = this.state.cert, tm = (ms) => new Date(ms).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
+    const dayOf = (ms) => new Date(ms).toDateString() === new Date().toDateString() ? 'today' : new Date(ms).toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' });
+    const cert = !FPTrack.live ? { title: 'The certification opens only from the live Academy.', text: '', go: '' }
+      : !cs ? { title: 'Checking your certification day...', text: '', go: '' }
+      : cs.state === 'scheduled' ? { title: cs.startsAt ? 'Your certification day is scheduled for ' + dayOf(cs.startsAt) + ', ' + tm(cs.startsAt) + ' to ' + tm(cs.endsAt) + '.' : 'Your certification is ready to start.', text: 'Use Chrome on a computer with a working microphone. Have Slack open.', go: 'Start certification' }
+      : cs.state === 'complete' ? { title: 'Your certification day is complete.', text: 'Your trainer will share the result.', go: '' }
+      : cs.state === 'none' ? { title: 'No certification is scheduled yet.', text: 'Your trainer sets the date.', go: '' }
+      : cs.state === 'staff' ? { title: 'You are signed in as staff.', text: 'The staff page is where a certification day is scheduled and results are read.', go: 'Open the staff page' }
+      : { title: 'The certification is not answering right now.', text: 'You can still try to open it.', go: 'Start certification' };
     const F = [
       { id: 'fp', name: 'FieldPulse', mono: 'FP', live: true, blurb: 'The day-to-day office work, practiced on a FieldPulse look-alike with made-up customers.', facts: ['5-day program, ' + ACAD.NL + ' lessons', '45 SOPs', 'Help center videos and articles'] },
       { id: 'hcp', name: 'Housecall Pro', mono: 'HP', live: true, href: 'hcp/home.html', nl: 49, blurb: 'The day-to-day office work, practiced on a Housecall Pro look-alike with made-up customers.', facts: ['5-day program, 49 lessons plus 5 extra', 'Housecall Pro help center articles'] },
@@ -150,7 +180,7 @@ class Component extends DCLogic {
       tag: f.live ? 'Available' : 'Coming soon', tagc: f.live ? '#1E7A3C' : '#E8A93C', cls: 'fsm' + (f.live ? ' live' : ' soon'),
       aria: f.live ? 'Open the ' + f.name + ' training' : f.name + ' training, coming soon', href: f.href || 'home.html',
       prog: (f.id === 'fp' ? n : S[f.id] || 0) + ' of ' + (f.nl || ACAD.NL) + ' lessons', pct: Math.round((f.id === 'fp' ? n : S[f.id] || 0) / (f.nl || ACAD.NL) * 100) + '%', go: (f.id === 'fp' ? (n || S.opened) : S[f.id]) ? 'Continue training' : 'Start training' }));
-    return { cards, hd: ACAD.hdr(this.props.me) };
+    return { cards, cert, hd: ACAD.hdr(this.props.me) };
   }
 }
 ACAD.start(Component, { auth: 'user' }, async () => { const rows = await FPTrack.myEvents(); const S = ACAD.summary(ACAD.progress(rows)); S.opened = rows.length > 0;
