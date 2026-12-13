@@ -109,6 +109,7 @@ table.lt td{padding:10px 16px;border-bottom:1px solid var(--line)}
         <p class="mut" style="margin:10px 0 0;font-size:14.5px;max-width:720px">{{sub}}</p>
       </div>
       <div style="display:flex;gap:10px;flex-wrap:wrap">
+        <a class="btn ghost" href="certification.html" style="text-decoration:none">OM Certification</a>
         <button type="button" class="btn ghost" onClick="{{csv}}"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"></path></svg>Download CSV</button>
       </div>
     </div>
@@ -125,7 +126,7 @@ table.lt td{padding:10px 16px;border-bottom:1px solid var(--line)}
           <tr>
             <th>Trainee</th><th>Lessons done</th>
             <th class="c" title="Basics and intake">Day 1</th><th class="c" title="Intake follow-up, scheduling and dispatch">Day 2</th><th class="c" title="Invoicing, payments and estimates">Day 3</th><th class="c" title="Payroll prep and compliance">Day 4</th><th class="c" title="Owner reporting, not part of the certificate">Extra</th>
-            <th>Practice tasks</th><th>Final check</th><th>SOPs read</th><th>Time</th><th>Last active</th>
+            <th>Practice tasks</th><th>Final check</th><th>SOPs read</th><th>Time</th><th>Last active</th><th title="The one-day OM Certification, in its own app">Certification</th>
           </tr>
         </thead>
         <tbody>
@@ -150,6 +151,7 @@ table.lt td{padding:10px 16px;border-bottom:1px solid var(--line)}
               <td class="num">{{r.sops}} <span class="faint">of 45</span></td>
               <td class="num" style="white-space:nowrap">{{r.time}}</td>
               <td class="mut" style="white-space:nowrap">{{r.last}}</td>
+              <td style="white-space:nowrap"><sc-if value="{{r.cert}}"><a href="certification.html">{{r.cert}}</a></sc-if></td>
             </tr>
           </sc-for>
         </tbody>
@@ -261,15 +263,24 @@ function oddRow(P, pr){
     return (d != null && typeof d !== 'object') || (rs != null && (!Array.isArray(rs) || rs.some((r) => !r || typeof r !== 'object'))) ? 'part' : '';
   } catch (e) { return 'all'; }
 }
+/* Dec 10: the OM Certification column. What the certification app said about this person's day: dates only. */
+function certCell(cd){
+  if (!cd) return '';
+  if (cd.state === 'complete') return 'Complete';
+  if (cd.state !== 'scheduled') return '';
+  if (!cd.startsAt) return 'Ready to start';
+  try { return new Date(cd.startsAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) + ', ' + new Date(cd.startsAt).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }); } catch (e) { return 'Scheduled'; }
+}
 function build(D){
   const byU = {}; D.events.forEach((e) => { (byU[e.user_id] = byU[e.user_id] || []).push(e); });
   const pick1 = (arr) => { const m = {}; (arr || []).forEach((r) => { m[r.user_id] = r; }); return m; };
+  const CD = {}; (D.certDays || []).forEach((d) => { if (d && d.email) CD[String(d.email).toLowerCase()] = d; });
   const PR = pick1(D.practice), RF = pick1(D.refl), CT = pick1(D.certs), AP = pick1(D.approvals), FN = {};
   D.finals.forEach((f) => { (FN[f.user_id] = FN[f.user_id] || []).push(f); });
   const people = D.profiles.filter((u) => u.role !== 'admin').concat(D.profiles.filter((u) => u.role === 'admin' && byU[u.id]));
   return people.map((u) => { const rows = byU[u.id] || [], P = ACAD.progress(rows), S = ACAD.summary(P);
     const pr0 = PR[u.id] || null, odd = pr0 ? oddRow(P, pr0) : '';
-    return { u, rows, P, S, pr: odd === 'all' ? null : pr0, odd, refl: RF[u.id] || null, cert: CT[u.id] || null, appr: AP[u.id] || null, fin: FN[u.id] || [] }; });
+    return { u, rows, P, S, cd: CD[String(u.email || '').toLowerCase()] || null, pr: odd === 'all' ? null : pr0, odd, refl: RF[u.id] || null, cert: CT[u.id] || null, appr: AP[u.id] || null, fin: FN[u.id] || [] }; });
 }
 class Component extends DCLogic {
   constructor(p){ super(p); this.T = build(p.data); this.state = { f: 'all', sel: this.T[0] ? this.T[0].u.id : null, open: { f: true }, apprBusy: false, apprErr: '' }; }
@@ -294,7 +305,7 @@ class Component extends DCLogic {
       return { nl: ACAD.NL, name, email: t.u.email, done: t.S.done, pct: Math.round(t.S.done / ACAD.NL * 100) + '%', sops: t.S.sops, time: t.S.min ? ACAD.fmtMin(t.S.min) : '-',
         last: t.S.last ? ACAD.fmtTime(t.S.last) : 'Not started', fin: finTxt(t),
         prac: t.pr ? ACAD.pracResult(t.pr) + ' · ' + t.pr.done + '/' + ACAD.NT : '-', pc: t.pr && ACAD.pracResult(t.pr) === 'Ready' ? OK : t.pr ? INFO : NO,
-        note: t.odd === 'all' ? 'This record could not be read' : t.odd ? 'Part of this record could not be read' : '', aria: 'Show ' + name, cls: 'row' + (this.state.sel === t.u.id ? ' sel' : ''), pick: () => this.setState({ sel: t.u.id, apprErr: '' }),
+        note: t.odd === 'all' ? 'This record could not be read' : t.odd ? 'Part of this record could not be read' : '', cert: certCell(t.cd), aria: 'Show ' + name, cls: 'row' + (this.state.sel === t.u.id ? ' sel' : ''), pick: () => this.setState({ sel: t.u.id, apprErr: '' }),
         mods: ['d1', 'd2', 'd3', 'd4', 'x'].map((d) => { const ls = ACAD.L.filter((x) => x.day === d), n = ls.filter((x) => ACAD.isDone(t.P, x.id)).length, started = ls.some((x) => t.P[x.id]);
           const G = d === 'x' ? null : ACAD.dayGrade(t.P, t.pr, d);
           return { t: n ? n + '/' + ls.length : (started ? '0/' + ls.length : '-'), c: n === ls.length ? OK : n ? 'var(--paper)' : NO,
@@ -351,7 +362,14 @@ class Component extends DCLogic {
 ACAD.start(Component, { auth: 'admin' }, async () => {
   const [profiles, events, practice, finals, refl, certs] = await Promise.all([FPTrack.profiles(), FPTrack.events(), FPTrack.practiceAll(), FPTrack.finalAll(), FPTrack.reflAll(), FPTrack.certsAll()]);
   let approvals = []; try { approvals = await FPTrack.certApprovalsAll(); } catch (e) { approvals = []; }
-  return { profiles, events, practice, finals, refl, certs, approvals, at: new Date().toISOString() };
+  /* Dec 10: who has an OM Certification day, and when. Asked from the certification app with the admin's own sign-in.
+     Dates only. If it does not answer, the column stays empty and the rest of the page works. */
+  let certDays = [];
+  try {
+    const tok = await FPTrack.token(), base = (window.FP_CONFIG || {}).CERT_URL;
+    if (tok && base) { const r = await fetch(base + '/api/academy/status', { headers: { authorization: 'Bearer ' + tok } }); if (r.ok) certDays = (await r.json()).days || []; }
+  } catch (e) { certDays = []; }
+  return { profiles, events, practice, finals, refl, certs, approvals, certDays, at: new Date().toISOString() };
 });
 
 </script>
