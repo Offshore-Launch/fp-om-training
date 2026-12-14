@@ -264,7 +264,7 @@ class Component extends DCLogic {
     const cert = !FPTrack.live ? { title: 'OM Certification', text: 'The certification opens only from the live Academy.', go: '' }
       : !cs ? { title: 'OM Certification', text: 'Checking your certification day...', go: '' }
       : cs.state === 'scheduled' ? { title: cs.startsAt ? 'Your certification day is scheduled for ' + dayOf(cs.startsAt) + ', ' + tm(cs.startsAt) + ' to ' + tm(cs.endsAt) + '.' : 'Your certification is ready to start.', text: 'Use Chrome on a computer with a working microphone. Have Slack open.', go: 'Start certification' }
-      : cs.state === 'complete' ? { title: 'Your certification day is complete.', text: 'Your trainer will share the result.', go: '' }
+      : cs.state === 'complete' ? (cs.certificate ? { title: 'You passed the OM Certification.', text: 'Your certificate is ready.', go: 'View your certificate' } : { title: 'Your certification day is complete.', text: 'Your trainer will share the result.', go: '' })
       : cs.state === 'none' ? { title: 'No certification is scheduled yet.', text: 'Your trainer sets the date.', go: '' }
       : cs.state === 'staff' ? { title: 'OM Certification', text: 'You are signed in as staff. The staff page is where a certification day is scheduled and results are read.', go: 'Open the staff page' }
       : { title: 'OM Certification', text: 'The certification is not answering right now. You can still try to open it.', go: 'Start certification' };
